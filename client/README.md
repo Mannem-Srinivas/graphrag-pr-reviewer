@@ -1,25 +1,29 @@
 # Client — GraphRAG PR Reviewer dashboard
 
-React 19 + TypeScript + Vite + Tailwind CSS v4 single-page app. It talks only to the Spring Boot
-server in `../server` over its REST and SSE endpoints; it holds no secrets.
-
-The app itself is scaffolded in **Phase 7** (Repositories + PR Reviews views, Dockerfile, compose
-service) and extended in **Phase 8** (Codebase Chat over SSE, Dependency Visualizer). Planned layout:
+React 19 + TypeScript + Vite + Tailwind CSS v4 single-page app. It talks only to the Spring Boot server
+in `../server` through its REST and SSE endpoints and holds no secrets.
 
 ```
 client/
 ├── package.json, vite.config.ts, tsconfig.json, index.html
-├── Dockerfile                 # build with Node, serve static files + proxy /api to the server
+├── Dockerfile, nginx.conf      # build with Node, serve with nginx, proxy /api (SSE unbuffered)
 └── src/
-    ├── main.tsx, App.tsx      # router + TanStack Query provider + layout
-    ├── api/                   # typed fetch client, SSE reader, DTO types mirroring server records
-    ├── components/            # badges, tables, layout, citation links
+    ├── main.tsx, App.tsx       # TanStack Query provider, hash router, layout
+    ├── api/                    # typed fetch client, query hooks, DTO types mirroring server records
+    ├── components/             # layout, badges, feedback states
     ├── features/
-    │   ├── repositories/      # index form, job polling, graph counts
-    │   ├── reviews/           # filterable review list, comments, impacted components
-    │   ├── chat/              # streaming chat + conversation list
-    │   └── visualizer/        # react-force-graph-2d impacted subgraph
-    └── test/                  # Vitest setup
+    │   ├── repositories/       # index form, job polling, graph counts
+    │   └── reviews/            # filterable review list, findings, impacted components
+    └── test/                   # Vitest setup and helpers
 ```
 
-Commands (from this folder, once Phase 7 exists): `npm install`, `npm run dev`, `npm run build`, `npm test`.
+## Commands
+
+```bash
+npm install          # .npmrc sets legacy-peer-deps (works around an npm 10 peer-resolution crash)
+npm run dev          # http://localhost:5173, proxies /api to http://localhost:8080 (VITE_API_TARGET overrides)
+npm run build        # type-check + production bundle in dist/
+npm test             # Vitest (jsdom)
+```
+
+With Docker Compose the dashboard is served at http://localhost:3000.

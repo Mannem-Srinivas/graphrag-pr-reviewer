@@ -222,6 +222,13 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   **Known upstream bug:** Spring AI 1.1.8 `GoogleGenAiChatModel` streaming calls `modelVersion().get()` and
   Gemini 3.5 chunks omit it, so chat streams through `GeminiChatStreamer` (GenAI SDK `Client` bean). Reviews
   (blocking) still use `ChatClient`. Live opt-in test `ChatServiceLiveTest` passed.
-- [ ] Phase 7
+- [x] Phase 7 — frontend part 1 (2026-12-07). Vite 8 + React 19.3 + TS 5.9 + Tailwind 4.3 + TanStack Query 5 +
+  Lucide; hash router (no routing dependency); typed `api()` client mapping ProblemDetail → `ApiError`; query
+  hooks with polling only while jobs/reviews are in flight; Repositories view (index form, job status, graph
+  stats, resolved %) and PR Reviews view (repo/risk/date filters, pagination, expandable findings with
+  suggested fixes, impacted components, GitHub link). `client/Dockerfile` (node:24 build → nginx with
+  unbuffered `/api` proxy), compose service on :3000. 9 Vitest tests pass. `.npmrc` uses
+  `legacy-peer-deps=true` (npm 10.9 arborist crashes on this peer set). TypeScript kept on 5.9 (7.x is the
+  new native compiler; not needed here).
 - [ ] Phase 8
 - [ ] Phase 9

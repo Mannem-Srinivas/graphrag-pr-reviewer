@@ -65,6 +65,13 @@ services:
     ports:
       - "8080:8080"
 
+  client:
+    build: ./client
+    depends_on:
+      - server
+    ports:
+      - "3000:80"   # dashboard at http://localhost:3000 (nginx proxies /api to the server)
+
 volumes:
   neo4j-data:
   postgres-data:
