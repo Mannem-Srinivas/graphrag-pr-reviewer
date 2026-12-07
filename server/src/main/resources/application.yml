@@ -1,0 +1,65 @@
+# Base configuration. Every secret comes from an environment variable; nothing secret has a default.
+# Defaults for non-secret connection settings point at the docker-compose services on localhost.
+
+spring:
+  application:
+    name: graphrag-pr-reviewer
+
+  neo4j:
+    uri: ${NEO4J_URI:bolt://localhost:7687}
+    authentication:
+      username: ${NEO4J_USERNAME:neo4j}
+      password: ${NEO4J_PASSWORD}
+
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/graphrag}
+    username: ${POSTGRES_USER:graphrag}
+    password: ${POSTGRES_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # schema is owned by Flyway, never by Hibernate
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  mvc:
+    problemdetails:
+      enabled: true
+
+  threads:
+    virtual:
+      enabled: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: ${HEALTH_SHOW_DETAILS:never}
+      probes:
+        enabled: true
+  health:
+    neo4j:
+      enabled: true
+    db:
+      enabled: true
+
+logging:
+  pattern:
+    # Human-readable console logs carry the correlation id; set LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs
+    # (as docker-compose does) for JSON logs, where MDC values are included automatically.
+    level: "%5p [%X{correlationId:-}]"
+  level:
+    root: INFO
+    com.graphrag.reviewer: INFO

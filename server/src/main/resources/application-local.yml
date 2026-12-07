@@ -1,0 +1,12 @@
+# Activate with: SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
+# For running the server on the host against the docker-compose Neo4j and Postgres containers.
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.graphrag.reviewer: DEBUG
+    org.springframework.data.neo4j.cypher: INFO
