@@ -213,7 +213,15 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   severity-first inline cap), `ReviewPublisher` (one COMMENT review; 422 → all-in-body retry),
   `ReviewAuditService` (short transactions per step), Flyway `V2__review_metadata.sql`, `GET /api/reviews`,
   `/api/reviews/{id}`, `/api/reviews/{id}/graph`, `POST /api/internal/reviews` (manual async run).
-- [ ] Phase 6
+- [x] Phase 6 — codebase chat (2026-12-07). `POST /api/chat` streams SSE (`meta` with numbered sources → `token`…
+  → `done` with citations | `error`); `CodebaseRetriever` (vector top-K + 1-hop CALLS expansion, callers/callees
+  listed per match, neighbour code within token budget); `CitationExtractor` verifies `path:line` against
+  retrieved ranges; explicit memory: `MessageWindowChatMemory` over Spring AI `JdbcChatMemoryRepository`
+  (only question + final answer stored, nothing on failure); 429/503 retried only before the first token;
+  conversation list/messages/delete endpoints; Flyway `V3__chat.sql` (Spring AI memory table + `chat_conversation`).
+  **Known upstream bug:** Spring AI 1.1.8 `GoogleGenAiChatModel` streaming calls `modelVersion().get()` and
+  Gemini 3.5 chunks omit it, so chat streams through `GeminiChatStreamer` (GenAI SDK `Client` bean). Reviews
+  (blocking) still use `ChatClient`. Live opt-in test `ChatServiceLiveTest` passed.
 - [ ] Phase 7
 - [ ] Phase 8
 - [ ] Phase 9

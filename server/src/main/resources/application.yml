@@ -28,6 +28,9 @@ spring:
     locations: classpath:db/migration
 
   mvc:
+    async:
+      # Upper bound for a streamed chat answer (Tomcat's default async timeout is 30s).
+      request-timeout: 180s
     problemdetails:
       enabled: true
 
@@ -42,6 +45,12 @@ spring:
       - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiTextEmbeddingAutoConfiguration
 
   ai:
+    chat:
+      memory:
+        repository:
+          jdbc:
+            # The table is created by Flyway (V3__chat.sql) like every other table.
+            initialize-schema: never
     retry:
       # ReviewGenerator/chat own retries (bounded, quota-aware); Spring AI's default of 10 attempts with
       # 5x backoff could block a worker thread for minutes.
@@ -111,6 +120,14 @@ app:
     max-inline-comments: 25
     publish-enabled: ${REVIEW_PUBLISH_ENABLED:true}
     internal-endpoints-enabled: ${INTERNAL_ENDPOINTS_ENABLED:true}
+  chat:
+    top-k: 6
+    max-graph-rows: 60
+    max-context-tokens: 6000
+    memory-messages: 12
+    max-question-chars: 4000
+    max-rate-limit-retries: 2
+    rate-limit-initial-backoff: 5s
   retrieval:
     top-k: 5
     graph-hops: 2
