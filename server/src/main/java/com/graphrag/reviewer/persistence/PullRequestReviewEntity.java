@@ -39,6 +39,8 @@ public class PullRequestReviewEntity {
     @Column(nullable = false)
     private int prNumber;
 
+    private String prTitle;
+
     private String headSha;
     private String deliveryId;
 
@@ -64,6 +66,7 @@ public class PullRequestReviewEntity {
 
     private String modelName;
     private Long githubReviewId;
+    private String githubReviewUrl;
     private Integer changedMethodsCount;
     private Integer llmAttempts;
     private Long retrievalMs;
@@ -83,11 +86,12 @@ public class PullRequestReviewEntity {
     protected PullRequestReviewEntity() {
     }
 
-    public PullRequestReviewEntity(UUID id, String repositoryId, int prNumber, String headSha,
+    public PullRequestReviewEntity(UUID id, String repositoryId, int prNumber, String prTitle, String headSha,
                                    String deliveryId, TriggerSource triggerSource) {
         this.id = id;
         this.repositoryId = repositoryId;
         this.prNumber = prNumber;
+        this.prTitle = prTitle;
         this.headSha = headSha;
         this.deliveryId = deliveryId;
         this.triggerSource = triggerSource;
@@ -103,6 +107,17 @@ public class PullRequestReviewEntity {
         this.status = ReviewStatus.RUNNING;
     }
 
+    /** Title and head commit as fetched when the review ran (a webhook payload may already be stale). */
+    public void recordPullRequest(String title, String headCommitSha) {
+        this.prTitle = title;
+        this.headSha = headCommitSha;
+    }
+
+    public void recordPublication(Long reviewId, String reviewUrl) {
+        this.githubReviewId = reviewId;
+        this.githubReviewUrl = reviewUrl;
+    }
+
     public void recordRetrieval(ImpactSubgraph snapshot, int changedMethods, long retrievalMillis) {
         this.graphSnapshot = snapshot;
         this.changedMethodsCount = changedMethods;
@@ -110,7 +125,7 @@ public class PullRequestReviewEntity {
     }
 
     public void complete(RiskLevel risk, String summary, List<String> components, String model,
-                         int attempts, long llmMillis, long totalMillis, Long githubId) {
+                         int attempts, long llmMillis, long totalMillis) {
         this.riskLevel = risk;
         this.overallSummary = summary;
         this.impactedComponents = new ArrayList<>(components);
@@ -118,7 +133,6 @@ public class PullRequestReviewEntity {
         this.llmAttempts = attempts;
         this.llmMs = llmMillis;
         this.totalMs = totalMillis;
-        this.githubReviewId = githubId;
         this.status = ReviewStatus.COMPLETED;
         this.completedAt = Instant.now();
     }
@@ -140,6 +154,7 @@ public class PullRequestReviewEntity {
     public UUID getId() { return id; }
     public String getRepositoryId() { return repositoryId; }
     public int getPrNumber() { return prNumber; }
+    public String getPrTitle() { return prTitle; }
     public String getHeadSha() { return headSha; }
     public String getDeliveryId() { return deliveryId; }
     public TriggerSource getTriggerSource() { return triggerSource; }
@@ -150,6 +165,7 @@ public class PullRequestReviewEntity {
     public ImpactSubgraph getGraphSnapshot() { return graphSnapshot; }
     public String getModelName() { return modelName; }
     public Long getGithubReviewId() { return githubReviewId; }
+    public String getGithubReviewUrl() { return githubReviewUrl; }
     public Integer getChangedMethodsCount() { return changedMethodsCount; }
     public Integer getLlmAttempts() { return llmAttempts; }
     public Long getRetrievalMs() { return retrievalMs; }

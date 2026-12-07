@@ -205,7 +205,14 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   answers vs 429/503 backoff, fail-fast on daily quota and non-retryable 4xx), `POST /api/internal/reviews/preview`
   (no posting). Spring AI's own retry disabled (`spring.ai.retry.max-attempts: 1`). Unit tests pass; opt-in live
   test `GEMINI_LIVE_TEST=true ./mvnw test -Dtest=ReviewGeneratorLiveTest` passed against the real free-tier API.
-- [ ] Phase 5
+- [x] Phase 5 — webhook + async worker (2026-12-07). `POST /api/webhooks/github` (raw-byte HMAC-SHA256 via
+  `WebhookSignatureVerifier`, `MessageDigest.isEqual`, fail-closed without secret; JSON only; ping 200; PR
+  opened/synchronize/reopened 202; others 204), `WebhookDeliveryService` idempotency ledger (Persistable PK
+  insert; FAILED deliveries may be redelivered), `ReviewSubmitter` → `ReviewWorker` (@Async reviewExecutor,
+  AbortPolicy → 503), `ReviewPipeline`, `ReviewCommentPlanner` (RIGHT-side hunk lines only, path normalising,
+  severity-first inline cap), `ReviewPublisher` (one COMMENT review; 422 → all-in-body retry),
+  `ReviewAuditService` (short transactions per step), Flyway `V2__review_metadata.sql`, `GET /api/reviews`,
+  `/api/reviews/{id}`, `/api/reviews/{id}/graph`, `POST /api/internal/reviews` (manual async run).
 - [ ] Phase 6
 - [ ] Phase 7
 - [ ] Phase 8

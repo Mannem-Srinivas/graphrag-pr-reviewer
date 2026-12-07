@@ -16,8 +16,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -77,12 +77,16 @@ class PersistenceIT {
         deliveries.save(new WebhookDeliveryEntity("delivery-1", "pull_request", "opened", "acme/reviews", 7,
                 DeliveryStatus.RECEIVED));
 
+        assertThatThrownBy(() -> deliveries.saveAndFlush(new WebhookDeliveryEntity("delivery-1", "pull_request",
+                "synchronize", "acme/reviews", 7, DeliveryStatus.RECEIVED)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
         ImpactSubgraph snapshot = new ImpactSubgraph(
                 List.of(new GraphNodeView("m1", GraphNodeKind.METHOD, "place", "acme.OrderService.place()", "Order.java", 10, 20, ImpactRole.SEED),
                         new GraphNodeView("m2", GraphNodeKind.METHOD, "handle", "acme.Controller.handle()", "Ctl.java", 3, 9, ImpactRole.CALLER)),
                 List.of(new GraphEdgeView("m2", "m1", "CALLS", true)),
                 false);
-        PullRequestReviewEntity review = new PullRequestReviewEntity(UUID.randomUUID(), repoId, 7, "def456",
+        PullRequestReviewEntity review = new PullRequestReviewEntity(UUID.randomUUID(), repoId, 7, "Add orders", "def456",
                 "delivery-1", TriggerSource.WEBHOOK);
         review.recordRetrieval(snapshot, 1, 42);
         review.addComment(new ReviewCommentEntity("Order.java", 12, Severity.WARNING, Category.EDGE_CASE,
@@ -90,11 +94,14 @@ class PersistenceIT {
         review.addComment(new ReviewCommentEntity("Ctl.java", 99, Severity.INFO, Category.MAINTAINABILITY,
                 "Outside the diff", null, false));
         review.complete(RiskLevel.MEDIUM, "Adds order placement", List.of("OrderService", "Controller"),
-                "gemini-3.5-flash-lite", 1, 900, 1200, 555L);
+                "gemini-3.5-flash-lite", 1, 900, 1200);
+        review.recordPublication(555L, "https://github.com/acme/reviews/pull/7#pullrequestreview-555");
         reviews.saveAndFlush(review);
 
         PullRequestReviewEntity loaded = reviews.findWithCommentsById(review.getId()).orElseThrow();
         assertThat(loaded.getStatus()).isEqualTo(ReviewStatus.COMPLETED);
+        assertThat(loaded.getPrTitle()).isEqualTo("Add orders");
+        assertThat(loaded.getGithubReviewId()).isEqualTo(555L);
         assertThat(loaded.getImpactedComponents()).containsExactly("OrderService", "Controller");
         assertThat(loaded.getGraphSnapshot()).isEqualTo(snapshot);
         assertThat(loaded.getComments()).extracting(ReviewCommentEntity::getLineNumber).containsExactly(99, 12);

@@ -35,6 +35,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, "Not Found", ex.getMessage());
     }
 
+    /** Deliberately terse: an attacker probing the endpoint learns nothing about why the signature failed. */
+    @ExceptionHandler(WebhookSignatureException.class)
+    public ProblemDetail handleSignature(WebhookSignatureException ex) {
+        log.warn("Rejected webhook: {}", ex.getMessage());
+        return problem(HttpStatus.UNAUTHORIZED, "Unauthorized", "Invalid or missing webhook signature.");
+    }
+
     @ExceptionHandler(ConflictException.class)
     public ProblemDetail handleConflict(ConflictException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());

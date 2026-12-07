@@ -5,9 +5,13 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.Instant;
+import org.springframework.data.domain.Persistable;
 
 /**
  * Log of every GitHub webhook delivery. The primary key is GitHub's {@code X-GitHub-Delivery} id, so a
@@ -15,7 +19,15 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "webhook_delivery")
-public class WebhookDeliveryEntity {
+public class WebhookDeliveryEntity implements Persistable<String> {
+
+    /**
+     * The id is assigned (GitHub's delivery id), so without this flag Spring Data would {@code merge}:
+     * a SELECT followed by an UPDATE of an existing row. Forcing {@code persist} makes a duplicate delivery
+     * fail on the primary key instead of silently overwriting the first one.
+     */
+    @Transient
+    private boolean isNew = true;
 
     @Id
     private String deliveryId;
@@ -56,8 +68,31 @@ public class WebhookDeliveryEntity {
         receivedAt = Instant.now();
     }
 
+    @PostPersist
+    @PostLoad
+    void markNotNew() {
+        isNew = false;
+    }
+
+    @Override
+    public String getId() {
+        return deliveryId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
     public void markProcessing() {
         this.status = DeliveryStatus.PROCESSING;
+        this.errorMessage = null;
+        this.processedAt = null;
+    }
+
+    public void markIgnored() {
+        this.status = DeliveryStatus.IGNORED;
+        this.processedAt = Instant.now();
     }
 
     public void markProcessed() {
