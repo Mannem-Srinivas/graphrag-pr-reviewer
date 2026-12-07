@@ -90,7 +90,7 @@ class PersistenceIT {
         review.addComment(new ReviewCommentEntity("Ctl.java", 99, Severity.INFO, Category.MAINTAINABILITY,
                 "Outside the diff", null, false));
         review.complete(RiskLevel.MEDIUM, "Adds order placement", List.of("OrderService", "Controller"),
-                "gemini-2.5-flash", 1, 900, 1200, 555L);
+                "gemini-3.5-flash-lite", 1, 900, 1200, 555L);
         reviews.saveAndFlush(review);
 
         PullRequestReviewEntity loaded = reviews.findWithCommentsById(review.getId()).orElseThrow();

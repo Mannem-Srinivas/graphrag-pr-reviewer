@@ -16,7 +16,8 @@ Every tool, library, model and service must be free to use with no credit card.
   Never set `spring.ai.google.genai.project-id` or `location` — that switches the client to Vertex mode.
 - Embeddings: **local, in-process ONNX model** via Spring AI Transformers (`all-MiniLM-L6-v2`, 384 dims).
   No API calls, no rate limits, no cost.
-- Free-tier Gemini has low per-minute/per-day limits: use `gemini-2.5-flash` (model name from env var),
+- Free-tier Gemini has low per-minute/per-day limits: use `gemini-3.5-flash-lite` (model name from env var;
+  `gemini-2.5-flash` was retired for new API keys — verified 2026-12-07),
   handle HTTP 429 with exponential backoff, and keep prompts compact.
 - Only index public repos or my own repos (free-tier prompts may be used by Google).
 
@@ -196,7 +197,14 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   `GraphWriter` (batched UNWIND), `CodeEmbeddingSynchronizer` (re-embeds only changed hash incl. line span),
   `IndexingJobRunner` on bounded executor, `POST /api/repos/index`, `GET /api/repos[/{id}[/jobs/latest]]`.
   Repo id format changed to `owner~name` (URL-safe). Unit + MockMvc tests pass; graph/IT pending Docker.
-- [ ] Phase 4
+- [x] Phase 4 — hybrid retriever + review engine (2026-12-07). `UnifiedDiffParser` (old-side ranges for graph
+  mapping, new-side commentable lines, line-annotated diff for the prompt), `HybridRetriever` (rename-aware
+  line→method seeds, bounded expansion, neighbour snippets, repo-filtered vector top-K excluding seeds),
+  `ReviewPromptBuilder` (token budget, lowest-priority context dropped first, `prompts/review-*.st`),
+  `ReviewGenerator` (native JSON mode + `.responseEntity()`, Bean Validation, separate retry budgets for bad
+  answers vs 429/503 backoff, fail-fast on daily quota and non-retryable 4xx), `POST /api/internal/reviews/preview`
+  (no posting). Spring AI's own retry disabled (`spring.ai.retry.max-attempts: 1`). Unit tests pass; opt-in live
+  test `GEMINI_LIVE_TEST=true ./mvnw test -Dtest=ReviewGeneratorLiveTest` passed against the real free-tier API.
 - [ ] Phase 5
 - [ ] Phase 6
 - [ ] Phase 7

@@ -16,7 +16,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(properties = "management.endpoint.health.show-details=always")
+@SpringBootTest(properties = {
+        "management.endpoint.health.show-details=always",
+        "spring.ai.google.genai.api-key=test-key",
+        "app.review.publish-enabled=false"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @Testcontainers(disabledWithoutDocker = true)

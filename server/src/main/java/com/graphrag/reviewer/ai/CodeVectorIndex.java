@@ -96,6 +96,19 @@ public class CodeVectorIndex {
         vectorStore.delete(new FilterExpressionBuilder().eq(REPO_ID, repoId).build());
     }
 
+    /** Stored source text (the embedded chunk) for the given node ids, used as code snippets in prompts. */
+    public Map<String, String> textsFor(Collection<String> nodeIds) {
+        Map<String, String> texts = new HashMap<>();
+        if (nodeIds.isEmpty()) {
+            return texts;
+        }
+        neo4jClient.query("MATCH (e:%s) WHERE e.id IN $ids RETURN e.id AS id, e.text AS text".formatted(label))
+                .bind(List.copyOf(nodeIds)).to("ids")
+                .fetch().all()
+                .forEach(row -> texts.put((String) row.get("id"), (String) row.get("text")));
+        return texts;
+    }
+
     /** Top-K most similar methods/classes of one repository, using the configured default K. */
     public List<VectorHit> search(String repoId, String query) {
         return search(repoId, query, retrievalProperties.topK());

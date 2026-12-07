@@ -35,9 +35,30 @@ spring:
     virtual:
       enabled: false
 
+  autoconfigure:
+    exclude:
+      # Embeddings are local (ONNX). Never configure Google embeddings, which would need Vertex AI.
+      - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
+      - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiTextEmbeddingAutoConfiguration
+
   ai:
+    retry:
+      # ReviewGenerator/chat own retries (bounded, quota-aware); Spring AI's default of 10 attempts with
+      # 5x backoff could block a worker thread for minutes.
+      max-attempts: 1
     model:
+      chat: google-genai
       embedding: transformers
+    google:
+      genai:
+        # Gemini Developer API (Google AI Studio key, free tier). Never set project-id/location: that means Vertex AI.
+        api-key: ${GEMINI_API_KEY}
+        chat:
+          options:
+            model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}
+            temperature: 0.2
+            max-output-tokens: 8192
+            thinking-budget: ${GEMINI_THINKING_BUDGET:512}
     embedding:
       transformer:
         # all-MiniLM-L6-v2 (384 dims) runs in-process via ONNX: no API calls, no rate limits, no cost.
@@ -80,6 +101,16 @@ app:
       core-size: 2
       max-size: 4
       queue-capacity: 20
+  review:
+    model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}
+    max-prompt-tokens: 12000
+    max-patch-chars-per-file: 6000
+    max-llm-attempts: 3
+    max-rate-limit-retries: 3
+    rate-limit-initial-backoff: 5s
+    max-inline-comments: 25
+    publish-enabled: ${REVIEW_PUBLISH_ENABLED:true}
+    internal-endpoints-enabled: ${INTERNAL_ENDPOINTS_ENABLED:true}
   retrieval:
     top-k: 5
     graph-hops: 2

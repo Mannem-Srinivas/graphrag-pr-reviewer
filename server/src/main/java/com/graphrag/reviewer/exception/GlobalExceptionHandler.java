@@ -1,5 +1,6 @@
 package com.graphrag.reviewer.exception;
 
+import com.graphrag.reviewer.ai.ReviewGenerationException;
 import com.graphrag.reviewer.config.CorrelationIdFilter;
 import com.graphrag.reviewer.github.GitHubApiException;
 import com.graphrag.reviewer.github.GitHubRateLimitException;
@@ -66,6 +67,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 ? "Not found on GitHub (check the repository name, and that GITHUB_TOKEN can read it)"
                 : ex.getMessage();
         return problem(status, "GitHub Error", detail);
+    }
+
+    @ExceptionHandler(ReviewGenerationException.class)
+    public ProblemDetail handleReviewGeneration(ReviewGenerationException ex) {
+        log.warn("Review generation failed after {} attempts: {}", ex.attempts(), ex.getMessage());
+        return problem(HttpStatus.BAD_GATEWAY, "Review Generation Failed", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
