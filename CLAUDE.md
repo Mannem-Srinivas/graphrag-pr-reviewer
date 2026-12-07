@@ -236,4 +236,16 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   commit, unverified citations flagged ⚠, stop button (AbortController). Dependency Visualizer:
   `react-force-graph-2d` lazily loaded (own 238 kB chunk), nodes coloured by impact role, dashed unresolved
   calls, arrowheads, role legend toggles, node details panel, truncation notice. 21 Vitest tests pass.
-- [ ] Phase 9
+- [x] Phase 9 — hardening & docs (2026-12-07). `EndToEndReviewIT` (Testcontainers Neo4j + Postgres, local
+  `GitHubStub` HttpServer, mocked `ChatModel`): zipball indexing → GraphRAG join → signed webhook (401 /
+  duplicate / ignored) → comment placement → posted COMMENT review → audit → graph endpoint. README rewritten:
+  Mermaid architecture + review sequence diagrams, GraphRAG join, setup guide (AI Studio key, fine-grained token
+  scopes, webhook secret, smee.io), demo walkthrough, API, configuration, testing, trade-offs, limitations.
+  `./mvnw verify -DskipITs`: 106 unit tests pass (2 opt-in live tests skipped); client: build + 21 Vitest pass.
+
+### Still unverified (environment, not code)
+- **All 11 `*IT` tests and `docker compose up` have never run.** Docker Desktop was first broken by a full disk,
+  then hung (accepts connections, never answers; Testcontainers' ping blocks forever). Free disk space,
+  restart/reset Docker Desktop, then run `cd server && ./mvnw verify` and `docker compose up --build`, and fix
+  anything they reveal (most likely spots: Neo4j vector-store metadata property names in
+  `CodeVectorIndex.embeddedHashes`, Flyway/JPA schema validation, JSONB mapping of `graph_snapshot`).
