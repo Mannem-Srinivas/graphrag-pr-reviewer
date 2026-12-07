@@ -1,10 +1,12 @@
-import { FolderGit2, GitPullRequest } from 'lucide-react';
+import { FolderGit2, GitPullRequest, MessagesSquare, Network } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { routeHref, type Route } from '../router';
 
 const items: { page: Route['page']; label: string; icon: ReactNode }[] = [
   { page: 'repositories', label: 'Repositories', icon: <FolderGit2 className="size-4" /> },
   { page: 'reviews', label: 'PR Reviews', icon: <GitPullRequest className="size-4" /> },
+  { page: 'chat', label: 'Codebase Chat', icon: <MessagesSquare className="size-4" /> },
+  { page: 'graph', label: 'Dependency Graph', icon: <Network className="size-4" /> },
 ];
 
 export function Layout({ route, children }: { route: Route; children: ReactNode }) {

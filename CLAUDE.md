@@ -230,5 +230,10 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   unbuffered `/api` proxy), compose service on :3000. 9 Vitest tests pass. `.npmrc` uses
   `legacy-peer-deps=true` (npm 10.9 arborist crashes on this peer set). TypeScript kept on 5.9 (7.x is the
   new native compiler; not needed here).
-- [ ] Phase 8
+- [x] Phase 8 — frontend part 2 (2026-12-07). Codebase Chat: `streamChat` reads SSE from a `fetch` POST
+  (incremental `SseParser`), conversation sidebar (list/delete), stored history replay, live sources panel,
+  safe Markdown subset renderer (no HTML injection) turning `path:line` into GitHub links pinned to the indexed
+  commit, unverified citations flagged ⚠, stop button (AbortController). Dependency Visualizer:
+  `react-force-graph-2d` lazily loaded (own 238 kB chunk), nodes coloured by impact role, dashed unresolved
+  calls, arrowheads, role legend toggles, node details panel, truncation notice. 21 Vitest tests pass.
 - [ ] Phase 9

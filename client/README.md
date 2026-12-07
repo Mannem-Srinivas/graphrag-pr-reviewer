@@ -9,11 +9,13 @@ client/
 ├── Dockerfile, nginx.conf      # build with Node, serve with nginx, proxy /api (SSE unbuffered)
 └── src/
     ├── main.tsx, App.tsx       # TanStack Query provider, hash router, layout
-    ├── api/                    # typed fetch client, query hooks, DTO types mirroring server records
+    ├── api/                    # typed fetch client, SSE reader, query hooks, DTO types mirroring server records
     ├── components/             # layout, badges, feedback states
     ├── features/
     │   ├── repositories/       # index form, job polling, graph counts
-    │   └── reviews/            # filterable review list, findings, impacted components
+    │   ├── reviews/            # filterable review list, findings, impacted components
+    │   ├── chat/               # SSE streaming chat, conversations, citation links
+    │   └── visualizer/         # react-force-graph-2d impacted subgraph (lazy-loaded)
     └── test/                   # Vitest setup and helpers
 ```
 
