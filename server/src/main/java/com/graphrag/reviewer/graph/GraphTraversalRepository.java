@@ -2,7 +2,6 @@ package com.graphrag.reviewer.graph;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -126,16 +125,6 @@ public class GraphTraversalRepository {
                 """, params), ImpactRole.IMPORTER, maxRowsPerQuery);
 
         return builder.build();
-    }
-
-    /** Content hash per method id, so re-indexing can skip re-embedding unchanged methods. */
-    public Map<String, String> methodContentHashes(String repoId) {
-        Map<String, String> hashes = new HashMap<>();
-        neo4jClient.query("MATCH (m:Method {repoId: $repoId}) RETURN m.id AS id, m.contentHash AS hash")
-                .bind(repoId).to("repoId")
-                .fetch().all()
-                .forEach(row -> hashes.put((String) row.get("id"), (String) row.get("hash")));
-        return hashes;
     }
 
     public GraphStats stats(String repoId) {

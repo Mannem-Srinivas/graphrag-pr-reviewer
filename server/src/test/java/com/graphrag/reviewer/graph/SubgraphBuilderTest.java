@@ -82,7 +82,7 @@ class SubgraphBuilderTest {
         assertThatThrownBy(() -> new LineRange(5, 4)).isInstanceOf(IllegalArgumentException.class);
         assertThat(new GraphStats(1, 1, 1, 0, 0).resolvedPercent()).isZero();
         assertThat(new GraphStats(1, 1, 1, 3, 2).resolvedPercent()).isEqualTo(66.7);
-        assertThat(RepositoryNode.idFor("Acme", "Shop")).isEqualTo("github:acme/shop");
-        assertThat(MethodNode.idFor("github:acme/shop", "a.B.c()")).isEqualTo("github:acme/shop:a.B.c()");
+        assertThat(RepositoryNode.idFor("Acme", "Shop")).isEqualTo("acme~shop");
+        assertThat(MethodNode.idFor("acme~shop", "a.B.c()")).isEqualTo("acme~shop:a.B.c()");
     }
 }

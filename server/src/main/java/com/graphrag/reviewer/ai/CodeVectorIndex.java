@@ -3,12 +3,15 @@ package com.graphrag.reviewer.ai;
 import com.graphrag.reviewer.config.RetrievalProperties;
 import com.graphrag.reviewer.graph.GraphNodeKind;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.stereotype.Component;
 
 /**
@@ -35,16 +38,42 @@ public class CodeVectorIndex {
     public static final String FILE_PATH = "filePath";
     public static final String START_LINE = "startLine";
     public static final String END_LINE = "endLine";
+    public static final String CONTENT_HASH = "contentHash";
+    private static final java.util.regex.Pattern LABEL = java.util.regex.Pattern.compile("[A-Za-z][A-Za-z0-9_]*");
 
     /** Local ONNX embedding is CPU bound; modest batches keep memory flat during large indexing runs. */
     static final int BATCH_SIZE = 64;
 
     private final VectorStore vectorStore;
     private final RetrievalProperties retrievalProperties;
+    private final Neo4jClient neo4jClient;
+    private final String label;
 
-    public CodeVectorIndex(VectorStore vectorStore, RetrievalProperties retrievalProperties) {
+    public CodeVectorIndex(VectorStore vectorStore, RetrievalProperties retrievalProperties, Neo4jClient neo4jClient,
+                           @Value("${spring.ai.vectorstore.neo4j.label}") String label) {
+        if (!LABEL.matcher(label).matches()) {
+            throw new IllegalArgumentException("Invalid vector store label: " + label);
+        }
         this.vectorStore = vectorStore;
         this.retrievalProperties = retrievalProperties;
+        this.neo4jClient = neo4jClient;
+        this.label = label;
+    }
+
+    /**
+     * Content hash of every stored embedding of a repository, by node id. Comparing these with freshly
+     * parsed hashes tells the indexer exactly what to (re-)embed and what to delete. The embeddings
+     * themselves are the source of truth: if a previous run died after writing the graph but before
+     * embedding, the missing vectors are still detected.
+     */
+    public Map<String, String> embeddedHashes(String repoId) {
+        Map<String, String> hashes = new HashMap<>();
+        neo4jClient.query("MATCH (e:%s) WHERE e.`metadata.%s` = $repoId RETURN e.id AS id, e.`metadata.%s` AS hash"
+                        .formatted(label, REPO_ID, CONTENT_HASH))
+                .bind(repoId).to("repoId")
+                .fetch().all()
+                .forEach(row -> hashes.put((String) row.get("id"), (String) row.get("hash")));
+        return hashes;
     }
 
     /** Embeds and stores chunks; an existing embedding with the same node id is replaced. */
@@ -90,7 +119,8 @@ public class CodeVectorIndex {
                 KIND, chunk.kind().name(),
                 FILE_PATH, chunk.filePath(),
                 START_LINE, chunk.startLine(),
-                END_LINE, chunk.endLine());
+                END_LINE, chunk.endLine(),
+                CONTENT_HASH, chunk.contentHash());
         return Document.builder().id(chunk.nodeId()).text(chunk.text()).metadata(metadata).build();
     }
 

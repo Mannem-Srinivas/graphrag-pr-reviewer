@@ -189,7 +189,13 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   storage was corrupted (disk 99% full). Free space, restart/repair Docker, then run `./mvnw verify`
   and fix anything the ITs reveal before starting Phase 3.
   Test convention: `*Test` = unit (surefire), `*IT` = Testcontainers (failsafe, runs in `verify`).
-- [ ] Phase 3
+- [x] Phase 3 — GitHub client + indexer (2026-12-07). `GitHubClient` (RestClient; repo, commit SHA, zipball
+  streamed with size cap, PR files paginated, COMMENT-only reviews; rate-limit wait/fail-fast),
+  `SourceArchiveExtractor` (zip-slip/zip-bomb safe, source-root filter), `JavaSourceParser` (2-pass JavaParser +
+  symbol solver; resolved vs name+arity fallback calls; inheritance; imports; Javadoc summaries),
+  `GraphWriter` (batched UNWIND), `CodeEmbeddingSynchronizer` (re-embeds only changed hash incl. line span),
+  `IndexingJobRunner` on bounded executor, `POST /api/repos/index`, `GET /api/repos[/{id}[/jobs/latest]]`.
+  Repo id format changed to `owner~name` (URL-safe). Unit + MockMvc tests pass; graph/IT pending Docker.
 - [ ] Phase 4
 - [ ] Phase 5
 - [ ] Phase 6

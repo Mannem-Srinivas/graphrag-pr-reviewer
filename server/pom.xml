@@ -67,6 +67,13 @@
             <artifactId>spring-ai-starter-model-transformers</artifactId>
         </dependency>
 
+        <!-- Java source analysis (AST + symbol resolution) -->
+        <dependency>
+            <groupId>com.github.javaparser</groupId>
+            <artifactId>javaparser-symbol-solver-core</artifactId>
+            <version>${javaparser.version}</version>
+        </dependency>
+
         <!-- Operational store: PostgreSQL + JPA + Flyway -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

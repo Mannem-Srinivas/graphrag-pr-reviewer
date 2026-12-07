@@ -103,13 +103,10 @@ class GraphTraversalRepositoryIT {
     }
 
     @Test
-    void statsAndContentHashes() {
+    void stats() {
         GraphStats stats = traversals.stats(REPO);
 
         assertThat(stats).isEqualTo(new GraphStats(7, 7, 6, 4, 3));
         assertThat(stats.resolvedPercent()).isEqualTo(75.0);
-        assertThat(traversals.methodContentHashes(REPO))
-                .hasSize(6)
-                .containsEntry(GraphFixture.methodId(REPO, "acme.Api.call()"), "h-call");
     }
 }

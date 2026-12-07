@@ -43,11 +43,14 @@ class CodeVectorIndexIT {
 
         index.upsert(List.of(
                 new CodeChunk(payment, REPO, GraphNodeKind.METHOD, "Pay.java", 3, 9,
-                        "public Receipt charge(BigDecimal amount) { creditCardGateway.authorize(card, amount); return receipt; }"),
+                        "public Receipt charge(BigDecimal amount) { creditCardGateway.authorize(card, amount); return receipt; }", "h1"),
                 new CodeChunk(email, REPO, GraphNodeKind.METHOD, "Mailer.java", 5, 8,
-                        "public void sendWelcomeEmail(String address) { smtp.send(address, \"Welcome!\"); }"),
+                        "public void sendWelcomeEmail(String address) { smtp.send(address, \"Welcome!\"); }", "h2"),
                 new CodeChunk(OTHER_REPO + ":acme.Billing.pay()", OTHER_REPO, GraphNodeKind.METHOD, "Billing.java", 1, 4,
-                        "public void pay() { creditCardGateway.authorize(card, total); }")));
+                        "public void pay() { creditCardGateway.authorize(card, total); }", "h3")));
+
+        assertThat(index.embeddedHashes(REPO)).containsOnly(
+                java.util.Map.entry(payment, "h1"), java.util.Map.entry(email, "h2"));
 
         List<VectorHit> hits = index.search(REPO, "charge the customer's credit card", 2);
 

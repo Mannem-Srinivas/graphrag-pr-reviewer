@@ -12,7 +12,7 @@ class CodeVectorIndexTest {
 
     @Test
     void documentIdAndNodeIdMetadataAreTheGraphNodeId() {
-        CodeChunk chunk = new CodeChunk("github:a/b:x.Y.z()", "github:a/b", GraphNodeKind.METHOD, "src/Y.java", 4, 9, "void z() {}");
+        CodeChunk chunk = new CodeChunk("github:a/b:x.Y.z()", "github:a/b", GraphNodeKind.METHOD, "src/Y.java", 4, 9, "void z() {}", "hash-1");
 
         Document document = CodeVectorIndex.toDocument(chunk);
 
@@ -24,7 +24,8 @@ class CodeVectorIndexTest {
                 .containsEntry(CodeVectorIndex.KIND, "METHOD")
                 .containsEntry(CodeVectorIndex.FILE_PATH, "src/Y.java")
                 .containsEntry(CodeVectorIndex.START_LINE, 4)
-                .containsEntry(CodeVectorIndex.END_LINE, 9);
+                .containsEntry(CodeVectorIndex.END_LINE, 9)
+                .containsEntry(CodeVectorIndex.CONTENT_HASH, "hash-1");
     }
 
     @Test
