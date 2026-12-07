@@ -10,7 +10,9 @@ RUN ./mvnw -q -B package -DskipTests \
 
 # --- Runtime stage: JRE only, non-root user, Spring Boot layered jar for faster rebuilds.
 FROM eclipse-temurin:21-jre
-RUN groupadd --system app && useradd --system --gid app --create-home app
+RUN groupadd --system app && useradd --system --gid app --create-home app \
+    && mkdir -p /models && chown app:app /models
+ENV EMBEDDING_CACHE_DIR=/models
 WORKDIR /app
 COPY --from=build /workspace/extracted/dependencies/ ./
 COPY --from=build /workspace/extracted/spring-boot-loader/ ./

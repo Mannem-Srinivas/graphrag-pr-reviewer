@@ -60,9 +60,12 @@ services:
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
       HEALTH_SHOW_DETAILS: always
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    volumes:
+      - onnx-models:/models   # local embedding model (~90 MB), downloaded once on first start
     ports:
       - "8080:8080"
 
 volumes:
   neo4j-data:
   postgres-data:
+  onnx-models:

@@ -35,6 +35,32 @@ spring:
     virtual:
       enabled: false
 
+  ai:
+    model:
+      embedding: transformers
+    embedding:
+      transformer:
+        # all-MiniLM-L6-v2 (384 dims) runs in-process via ONNX: no API calls, no rate limits, no cost.
+        # The ~90 MB model is downloaded once on first start and cached here.
+        cache:
+          enabled: true
+          directory: ${EMBEDDING_CACHE_DIR:${user.home}/.cache/graphrag-pr-reviewer/onnx}
+    vectorstore:
+      neo4j:
+        initialize-schema: true
+        label: CodeEmbedding
+        index-name: code_embedding_index
+        constraint-name: code_embedding_id_unique
+        embedding-dimension: 384
+        distance-type: cosine
+
+app:
+  retrieval:
+    top-k: 5
+    graph-hops: 2
+    max-graph-rows: 150
+    similarity-threshold: 0.0
+
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful

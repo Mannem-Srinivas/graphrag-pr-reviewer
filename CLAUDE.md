@@ -179,7 +179,16 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   (`CorrelationIdFilterTest`). Still to verify: `ApplicationHealthTest` (Testcontainers) and
   `docker compose up` — Docker Desktop failed with image-store I/O errors because the Mac's disk was nearly full.
   Re-run both at the start of Phase 2 once disk space is free.
-- [ ] Phase 2
+- [x] Phase 2 — graph domain (2026-12-07). `@Node` records + repositories, `GraphSchemaInitializer`
+  (constraints/indexes), `GraphTraversalRepository` (line→method mapping, bounded 1–2 hop expansion,
+  stats, content hashes), `CodeVectorIndex` on Spring AI Neo4jVectorStore (label `CodeEmbedding`,
+  384 dims, cosine) + `EmbeddingDimensionVerifier`, explicit JPA + Neo4j transaction managers
+  (`PersistenceConfig`), Flyway `V1__baseline.sql` + JPA entities/repositories.
+  Unit tests pass (incl. the real local ONNX model). **Pending:** the 10 Testcontainers `*IT` tests
+  (graph traversal, GraphRAG join, persistence, health) and `docker compose up` — Docker Desktop's
+  storage was corrupted (disk 99% full). Free space, restart/repair Docker, then run `./mvnw verify`
+  and fix anything the ITs reveal before starting Phase 3.
+  Test convention: `*Test` = unit (surefire), `*IT` = Testcontainers (failsafe, runs in `verify`).
 - [ ] Phase 3
 - [ ] Phase 4
 - [ ] Phase 5

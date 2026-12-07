@@ -1,0 +1,26 @@
+package com.graphrag.reviewer.graph;
+
+import java.time.Instant;
+import org.springframework.data.neo4j.core.schema.Id;
+import org.springframework.data.neo4j.core.schema.Node;
+
+/**
+ * {@code (:Repository)} root of one indexed GitHub repository's code graph.
+ *
+ * <p>The id is deterministic ({@code github:owner/name}, lower-cased) so re-indexing the same repository
+ * upserts with {@code MERGE} rather than creating a duplicate graph.
+ */
+@Node("Repository")
+public record RepositoryNode(
+        @Id String id,
+        String url,
+        String owner,
+        String name,
+        String defaultBranch,
+        Instant lastIndexedAt,
+        String lastCommitSha) {
+
+    public static String idFor(String owner, String name) {
+        return ("github:" + owner + "/" + name).toLowerCase(java.util.Locale.ROOT);
+    }
+}
