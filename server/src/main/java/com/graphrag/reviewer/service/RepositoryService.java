@@ -83,6 +83,14 @@ public class RepositoryService {
         return repositories.findAll(Sort.by("name")).stream().map(this::toResponse).toList();
     }
 
+    /** Lists the registered repositories that belong to one GitHub owner. */
+    public List<RepositoryResponse> listRepositoriesByOwner(String owner) {
+        return repositories.findAll().stream()
+                .filter(repo -> repo.getOwner().equals(owner))
+                .map(this::toResponse)
+                .toList();
+    }
+
     public RepositoryResponse getRepository(String repositoryId) {
         return repositories.findById(repositoryId).map(this::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Repository " + repositoryId + " is not registered"));
