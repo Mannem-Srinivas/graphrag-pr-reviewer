@@ -85,7 +85,7 @@ sequenceDiagram
     E->>G: PR + changed files (patches)
     E->>N: changed lines → methods → 1–2 hop subgraph, vector top-K
     E->>M: compact prompt within token budget → JSON (validated, retried)
-    E->>E: keep inline only comments on RIGHT-side hunk lines; others → body
+    E->>E: keep inline only comments on RIGHT-side hunk lines, others → body
     E->>G: one review, event=COMMENT (422 → retry with all findings in body)
     E->>D: review COMPLETED + comments + graph snapshot + timings + model
 ```
