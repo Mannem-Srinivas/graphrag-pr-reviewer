@@ -256,5 +256,9 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
 - [x] MVC async executor (2026-12-08). Boot's `applicationTaskExecutor` backs off because we define executors,
   so SSE writes fell back to `SimpleAsyncTaskExecutor` (new thread per token batch). `AsyncConfig` adds
   `mvcAsyncExecutor` (`app.async.web`, CallerRunsPolicy = backpressure, never cuts a stream) wired via a
-  `WebMvcConfigurer` bean; `AsyncConfigTest` checks the wiring. 107 unit tests pass. **Pending:** `./mvnw verify`
-  ITs and checking the warning is gone in compose — Docker hung again on a full disk (Docker.raw 16 GB).
+  `WebMvcConfigurer` bean; `AsyncConfigTest` checks the wiring. Verified 2026-12-08: `./mvnw verify` 107 unit + 11 `*IT` pass; in compose a
+  streamed chat no longer logs the `SimpleAsyncTaskExecutor` warning.
+- [x] Live GitHub demo (2026-12-08). Public repo `Mannem-Srinivas/graphrag-pr-reviewer`; webhook (pull_request only,
+  JSON, signed) → smee.io channel (`SMEE_URL` in `.env`) → `npx smee-client` → :8080. Indexed itself (134 files,
+  421 methods, 494 call edges, 289 resolved). Demo PR #1 (`demo/filter-repos-by-owner`, never merge) got a
+  COMMENT review 6 s after opening, with an inline PERFORMANCE finding on the in-memory owner filter.
