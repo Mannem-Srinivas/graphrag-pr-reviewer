@@ -253,3 +253,8 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   unlinkable "[2]" citations); `chat-system.st` requires backticked full `path:line`/`path:start-end`, specific
   lines, never numbered refs. Live petclinic check: 5/5 citations `path:line`, all verified. Chat failures now
   log the most specific cause (the Gemini SDK wraps it).
+- [x] MVC async executor (2026-12-08). Boot's `applicationTaskExecutor` backs off because we define executors,
+  so SSE writes fell back to `SimpleAsyncTaskExecutor` (new thread per token batch). `AsyncConfig` adds
+  `mvcAsyncExecutor` (`app.async.web`, CallerRunsPolicy = backpressure, never cuts a stream) wired via a
+  `WebMvcConfigurer` bean; `AsyncConfigTest` checks the wiring. 107 unit tests pass. **Pending:** `./mvnw verify`
+  ITs and checking the warning is gone in compose — Docker hung again on a full disk (Docker.raw 16 GB).

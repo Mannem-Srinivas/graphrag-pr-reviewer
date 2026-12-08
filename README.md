@@ -240,6 +240,7 @@ Secrets come only from environment variables: `GEMINI_API_KEY`, `GEMINI_CHAT_MOD
 | `app.indexing.source-roots` | `src/main/java` | Which directories are indexed |
 | `app.indexing.max-files` / `max-archive-size` | 5000 / 200 MB | Hard caps for one repository |
 | `app.async.review.*` | core 2, max 4, queue 20 | Review worker pool; overflow → 503 |
+| `app.async.web.*` | core 4, max 16, queue 100 | Writes streamed (SSE) chat tokens; overflow → producer writes (backpressure) |
 | `app.review.max-prompt-tokens` | 12000 | Prompt budget; lowest-priority context is dropped first |
 | `app.review.max-inline-comments` | 25 | Most severe kept inline, the rest go into the review body |
 | `app.review.publish-enabled` | `true` (`REVIEW_PUBLISH_ENABLED`) | `false` = store reviews without posting |

@@ -110,6 +110,11 @@ app:
       core-size: 2
       max-size: 4
       queue-capacity: 20
+    # Writes streamed chat tokens to the response; tasks are short (one write each).
+    web:
+      core-size: 4
+      max-size: 16
+      queue-capacity: 100
   review:
     model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}
     max-prompt-tokens: 12000
