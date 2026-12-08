@@ -249,3 +249,7 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   (index `code_embedding_repo` on `metadata.repoId`). `docker compose up --build`: all 4 services healthy;
   smoke-tested via :3000 — indexed spring-petclinic (25 files, 92 methods, 86% resolved calls), streamed a
   cited chat answer, ran an unposted review of PR 2759 (`publish:false`), graph page renders.
+- [x] Chat citations (2026-12-08). Context headers no longer carry `[n]` numbers (the model copied them as
+  unlinkable "[2]" citations); `chat-system.st` requires backticked full `path:line`/`path:start-end`, specific
+  lines, never numbered refs. Live petclinic check: 5/5 citations `path:line`, all verified. Chat failures now
+  log the most specific cause (the Gemini SDK wraps it).

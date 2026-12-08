@@ -40,7 +40,7 @@ class ChatServiceLiveTest {
         ChatSource source = new ChatSource(1, "r:avg", GraphNodeKind.METHOD, "Calc.average(int,int)",
                 "src/main/java/Calc.java", 3, 5, 0.9, "semantic");
         when(retriever.retrieve(any(), any())).thenReturn(new ChatContext("""
-                [1] src/main/java/Calc.java:3-5 — Calc.average(int,int) (semantic match 0.90)
+                Source src/main/java/Calc.java:3-5 — Calc.average(int,int) (semantic match 0.90)
                 ```java
                 int average(int total, int count) {
                     return count == 0 ? 0 : total / count;
@@ -68,7 +68,9 @@ class ChatServiceLiveTest {
         String answer = events.stream().filter(e -> "token".equals(e.event()))
                 .map(e -> ((ChatEvents.Token) e.data()).text()).reduce("", String::concat);
         System.out.println("Live chat (" + events.size() + " events): " + answer + "\nCitations: " + done.citations());
-        assertThat(answer).contains("0");
+        assertThat(answer).contains("0")
+                .contains("src/main/java/Calc.java:")
+                .doesNotContainPattern("\\[\\d+]");
         assertThat(done.citations()).anySatisfy(c -> assertThat(c.verified()).isTrue());
     }
 }

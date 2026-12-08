@@ -35,6 +35,7 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.core.io.Resource;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Service;
@@ -135,7 +136,9 @@ public class ChatService {
                         tokens,
                         done)
                 .onErrorResume(e -> {
-                    log.warn("Chat generation failed for conversation {}: {}", conversationId, e.toString());
+                    Throwable cause = NestedExceptionUtils.getMostSpecificCause(e);
+                    log.warn("Chat generation failed for conversation {}: {}{}", conversationId, e,
+                            cause == e ? "" : " (cause: " + cause + ")");
                     return Flux.just(event("error", new ChatEvents.Error(describe(e))));
                 })
                 .subscribeOn(Schedulers.boundedElastic());

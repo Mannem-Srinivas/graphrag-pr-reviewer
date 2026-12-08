@@ -54,12 +54,13 @@ class CodebaseRetrieverTest {
         ChatContext context = retriever(6000).retrieve("r", "how are orders placed?");
 
         assertThat(context.text())
-                .contains("[1] OrderService.java:20-30 — acme.OrderService.place(String) (semantic match 0.91)")
+                .contains("Source OrderService.java:20-30 — acme.OrderService.place(String) (semantic match 0.91)")
                 .contains("called by: acme.Controller.handle() (Controller.java:5)")
                 .contains("calls: acme.Repo.save(String) (Repo.java:3) [unresolved]")
-                .contains("[2] Order.java:1-9 — acme.Order")
-                .contains("[3] Controller.java:5-9 — acme.Controller.handle() (caller of a match)")
-                .contains("service.place(\"1\")");
+                .contains("Source Order.java:1-9 — acme.Order")
+                .contains("Source Controller.java:5-9 — acme.Controller.handle() (caller of a match)")
+                .contains("service.place(\"1\")")
+                .doesNotContainPattern("\\[\\d+]");   // numbered headers make the model cite "[2]"
         assertThat(context.sources()).extracting(ChatSource::via).containsExactly("semantic", "semantic", "caller", "callee");
         assertThat(context.sources()).extracting(ChatSource::index).containsExactly(1, 2, 3, 4);
     }

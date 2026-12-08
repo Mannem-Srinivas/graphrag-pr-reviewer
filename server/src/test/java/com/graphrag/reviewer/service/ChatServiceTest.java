@@ -66,7 +66,7 @@ class ChatServiceTest {
         when(repositories.existsById("acme~shop")).thenReturn(true);
         when(graph.stats("acme~shop")).thenReturn(new GraphStats(1, 1, 1, 0, 0));
         when(conversations.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(retriever.retrieve(any(), any())).thenReturn(new ChatContext("[1] src/OrderService.java:20-30 — place {code}", List.of(source)));
+        when(retriever.retrieve(any(), any())).thenReturn(new ChatContext("Source src/OrderService.java:20-30 — place {code}", List.of(source)));
     }
 
     private static Flux<ChatResponse> streamOf(String... chunks) {

@@ -25,8 +25,10 @@ import org.springframework.stereotype.Component;
  * <em>connected</em> to it but may share no vocabulary with the question (the controller that calls the
  * matched service method, the repository it delegates to). Each matched chunk is listed with its callers
  * and callees as one-line references, and as much neighbour code as the token budget allows is added after
- * all semantic matches. Every source gets a number, a path and a line range so the model can cite
- * {@code path:line} and the UI can link to it.
+ * all semantic matches. Every source is headed by its path and line range, so the model can cite
+ * {@code path:line} and the UI can link to it. The headers deliberately carry <em>no</em> source numbers:
+ * given {@code [3] path:…}, models cite "[3]", which the UI cannot link. The numbered list the UI shows
+ * comes from {@link ChatSource#index()} in the {@code meta} event instead.
  */
 @Component
 public class CodebaseRetriever {
@@ -65,7 +67,7 @@ public class CodebaseRetriever {
         for (VectorHit hit : hits) {
             String name = label(hit, nodes.get(hit.nodeId()));
             StringBuilder item = new StringBuilder()
-                    .append(header(sources.size() + 1, hit.filePath(), hit.startLine(), hit.endLine(), name))
+                    .append(header(hit.filePath(), hit.startLine(), hit.endLine(), name))
                     .append(String.format(" (semantic match %.2f)%n", hit.score()));
             for (GraphEdgeView edge : neighbourhood.edges()) {
                 if (!"CALLS".equals(edge.type())) {
@@ -103,7 +105,7 @@ public class CodebaseRetriever {
                     continue;
                 }
                 String via = node.role() == ImpactRole.CALLER ? "caller" : "callee";
-                String item = header(sources.size() + 1, node.filePath(), node.startLine(), node.endLine(), node.detail())
+                String item = header(node.filePath(), node.startLine(), node.endLine(), node.detail())
                         + " (" + via + " of a match)\n" + code(text);
                 if (item.length() > budget) {
                     continue;
@@ -117,8 +119,8 @@ public class CodebaseRetriever {
         return new ChatContext(out.toString(), List.copyOf(sources));
     }
 
-    private static String header(int index, String path, int start, int end, String name) {
-        return "[" + index + "] " + path + ":" + start + "-" + end + " — " + name;
+    private static String header(String path, int start, int end, String name) {
+        return "Source " + path + ":" + start + "-" + end + " — " + name;
     }
 
     private static String location(GraphNodeView node) {
