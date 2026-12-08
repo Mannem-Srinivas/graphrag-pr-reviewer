@@ -29,16 +29,17 @@ class CodeVectorIndexTest {
     }
 
     @Test
-    void hitReadsNeo4jLongMetadataBack() {
-        Map<String, Object> metadata = new HashMap<>();
-        metadata.put(CodeVectorIndex.NODE_ID, "n1");
-        metadata.put(CodeVectorIndex.KIND, "CLASS");
-        metadata.put(CodeVectorIndex.FILE_PATH, "A.java");
-        metadata.put(CodeVectorIndex.START_LINE, 3L);   // Neo4j returns integers as Long
-        metadata.put(CodeVectorIndex.END_LINE, 30L);
-        Document document = Document.builder().id("n1").text("class A {}").metadata(metadata).score(0.87).build();
+    void hitReadsNeo4jRowsWithLongLineNumbers() {
+        Map<String, Object> row = new HashMap<>();
+        row.put("nodeId", "n1");
+        row.put("kind", "CLASS");
+        row.put("filePath", "A.java");
+        row.put("startLine", 3L);   // Neo4j returns integers as Long
+        row.put("endLine", 30L);
+        row.put("text", "class A {}");
+        row.put("score", 0.87);
 
-        VectorHit hit = CodeVectorIndex.toHit(document);
+        VectorHit hit = CodeVectorIndex.toHit(row);
 
         assertThat(hit).isEqualTo(new VectorHit("n1", GraphNodeKind.CLASS, "A.java", 3, 30, 0.87, "class A {}"));
     }

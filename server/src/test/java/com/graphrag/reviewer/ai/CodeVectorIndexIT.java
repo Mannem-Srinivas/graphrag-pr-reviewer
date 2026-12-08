@@ -17,8 +17,8 @@ import org.springframework.data.neo4j.core.Neo4jClient;
 @IntegrationTest
 class CodeVectorIndexIT {
 
-    private static final String REPO = "github:acme/vectors";
-    private static final String OTHER_REPO = "github:acme/other";
+    private static final String REPO = "acme~vectors";
+    private static final String OTHER_REPO = "acme~other";
 
     @Autowired
     private CodeVectorIndex index;
@@ -52,6 +52,7 @@ class CodeVectorIndexIT {
         assertThat(index.embeddedHashes(REPO)).containsOnly(
                 java.util.Map.entry(payment, "h1"), java.util.Map.entry(email, "h2"));
 
+        // The other repository's pay() is closer to the query than sendWelcomeEmail; it must not take a slot.
         List<VectorHit> hits = index.search(REPO, "charge the customer's credit card", 2);
 
         assertThat(hits).hasSize(2).allSatisfy(h -> assertThat(h.nodeId()).startsWith(REPO + ":"));

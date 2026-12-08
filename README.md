@@ -58,7 +58,7 @@ Each method (and class) is embedded locally and stored as a `CodeEmbedding` node
 graph node id (`owner~repo:com.acme.OrderService.place(java.lang.String,int)`), and its metadata carries
 `repoId`, `nodeId`, `filePath`, `startLine` and `endLine`. Retrieval is two steps:
 
-1. **Vector top-K** (cosine, filtered by `repoId`) returns node ids.
+1. **Vector top-K** (cosine, scored only over the repository's own embeddings) returns node ids.
 2. **Bounded Cypher expansion** from those ids collects callers (`<-[:CALLS]-`, 1–2 hops), callees
    (`-[:CALLS]->`), declaring types, subtypes (`EXTENDS|IMPLEMENTS`) and importing files. Each query is
    capped and reports truncation.
@@ -284,6 +284,11 @@ cd client && npm test          # Vitest
 - **Incremental re-embedding.** The content hash (including the line span) decides what to re-embed, graph
   writes are batched `UNWIND … MERGE` statements, and ids are deterministic so re-indexing upserts.
 - **Local embeddings.** No API calls, rate limits or cost, and code never leaves the machine for indexing.
+- **Exact per-repository vector search.** Neo4j 5's vector index can't pre-filter: it returns the global
+  top-K, and a `repoId` filter is applied afterwards. Spring AI's `similaritySearch` works that way, so other
+  repositories' code could take every slot. Search instead scores only the repository's embeddings with
+  `vector.similarity.cosine` (indexed by `metadata.repoId`). That's linear in the repository's size, takes a
+  few milliseconds at thousands of methods, and is always correct.
 
 ## Known limitations
 

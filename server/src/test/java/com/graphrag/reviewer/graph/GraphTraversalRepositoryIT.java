@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.neo4j.core.Neo4jClient;
 
@@ -98,8 +99,10 @@ class GraphTraversalRepositoryIT {
         ImpactSubgraph limited = traversals.expand(REPO, List.of(place), 2, 1);
         assertThat(limited.truncated()).isTrue();
 
+        // @Repository exception translation wraps the IllegalArgumentException for callers.
         assertThatThrownBy(() -> traversals.expand(REPO, List.of(place), 3, 10))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidDataAccessApiUsageException.class)
+                .hasRootCauseInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

@@ -2,14 +2,16 @@ package com.graphrag.reviewer.ai;
 
 import com.graphrag.reviewer.config.RetrievalProperties;
 import com.graphrag.reviewer.graph.GraphNodeKind;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.stereotype.Component;
@@ -28,9 +30,18 @@ import org.springframework.stereotype.Component;
  * nodes themselves. Spring AI's store owns its nodes ({@code MERGE}/{@code DETACH DELETE} by id), so
  * keeping them apart means deleting or re-embedding vectors can never remove graph nodes or edges.
  * Every query is filtered by {@code repoId}, so repositories never leak into each other's context.
+ *
+ * <p><b>Why search bypasses {@code VectorStore.similaritySearch}.</b> Neo4j 5's vector index cannot
+ * pre-filter: Spring AI runs {@code db.index.vector.queryNodes(index, topK, …)} and applies the
+ * {@code repoId} filter to those K rows afterwards. With several repositories indexed, other repositories'
+ * code takes the top-K slots and is then thrown away, so a review silently gets fewer (or no) snippets.
+ * Search therefore scores only the repository's own embeddings with {@code vector.similarity.cosine}
+ * (same normalised score as the index), using the {@code metadata.repoId} index to find them. That is an
+ * exact scan per repository: linear in its chunk count, a few milliseconds for the thousands of methods
+ * a repository here has, and always correct. Writes and deletes still go through the {@code VectorStore}.
  */
 @Component
-public class CodeVectorIndex {
+public class CodeVectorIndex implements InitializingBean {
 
     public static final String REPO_ID = "repoId";
     public static final String NODE_ID = "nodeId";
@@ -45,19 +56,34 @@ public class CodeVectorIndex {
     static final int BATCH_SIZE = 64;
 
     private final VectorStore vectorStore;
+    private final EmbeddingModel embeddingModel;
     private final RetrievalProperties retrievalProperties;
     private final Neo4jClient neo4jClient;
     private final String label;
+    private final String embeddingProperty;
 
-    public CodeVectorIndex(VectorStore vectorStore, RetrievalProperties retrievalProperties, Neo4jClient neo4jClient,
-                           @Value("${spring.ai.vectorstore.neo4j.label}") String label) {
+    public CodeVectorIndex(VectorStore vectorStore, EmbeddingModel embeddingModel, RetrievalProperties retrievalProperties,
+                           Neo4jClient neo4jClient, @Value("${spring.ai.vectorstore.neo4j.label}") String label,
+                           @Value("${spring.ai.vectorstore.neo4j.embedding-property:embedding}") String embeddingProperty) {
         if (!LABEL.matcher(label).matches()) {
             throw new IllegalArgumentException("Invalid vector store label: " + label);
         }
+        if (!LABEL.matcher(embeddingProperty).matches()) {
+            throw new IllegalArgumentException("Invalid embedding property: " + embeddingProperty);
+        }
         this.vectorStore = vectorStore;
+        this.embeddingModel = embeddingModel;
         this.retrievalProperties = retrievalProperties;
         this.neo4jClient = neo4jClient;
         this.label = label;
+        this.embeddingProperty = embeddingProperty;
+    }
+
+    /** Index behind every per-repository lookup (hashes, deletes, search). Idempotent, so safe on each start. */
+    @Override
+    public void afterPropertiesSet() {
+        neo4jClient.query("CREATE INDEX code_embedding_repo IF NOT EXISTS FOR (e:%s) ON (e.`metadata.%s`)"
+                .formatted(label, REPO_ID)).run();
     }
 
     /**
@@ -115,14 +141,27 @@ public class CodeVectorIndex {
     }
 
     public List<VectorHit> search(String repoId, String query, int topK) {
-        SearchRequest request = SearchRequest.builder()
-                .query(query)
-                .topK(topK)
-                .similarityThreshold(retrievalProperties.similarityThreshold())
-                .filterExpression(new FilterExpressionBuilder().eq(REPO_ID, repoId).build())
-                .build();
-        List<Document> documents = vectorStore.similaritySearch(request);
-        return documents == null ? List.of() : documents.stream().map(CodeVectorIndex::toHit).toList();
+        if (topK <= 0 || query == null || query.isBlank()) {
+            return List.of();
+        }
+        List<Double> embedding = new ArrayList<>();
+        for (float value : embeddingModel.embed(query)) {
+            embedding.add((double) value);
+        }
+        return List.copyOf(neo4jClient.query("""
+                        MATCH (e:%1$s) WHERE e.`metadata.%2$s` = $repoId
+                        WITH e, vector.similarity.cosine(e.`%3$s`, $embedding) AS score
+                        WHERE score >= $threshold
+                        RETURN e.`metadata.%4$s` AS nodeId, e.`metadata.%5$s` AS kind, e.`metadata.%6$s` AS filePath,
+                               e.`metadata.%7$s` AS startLine, e.`metadata.%8$s` AS endLine, e.text AS text, score
+                        ORDER BY score DESC, nodeId
+                        LIMIT $topK"""
+                        .formatted(label, REPO_ID, embeddingProperty, NODE_ID, KIND, FILE_PATH, START_LINE, END_LINE))
+                .bindAll(Map.of("repoId", repoId, "embedding", embedding,
+                        "threshold", retrievalProperties.similarityThreshold(), "topK", topK))
+                .fetch().all().stream()
+                .map(CodeVectorIndex::toHit)
+                .toList());
     }
 
     static Document toDocument(CodeChunk chunk) {
@@ -137,15 +176,14 @@ public class CodeVectorIndex {
         return Document.builder().id(chunk.nodeId()).text(chunk.text()).metadata(metadata).build();
     }
 
-    static VectorHit toHit(Document document) {
-        Map<String, Object> metadata = document.getMetadata();
+    static VectorHit toHit(Map<String, Object> row) {
         return new VectorHit(
-                String.valueOf(metadata.get(NODE_ID)),
-                GraphNodeKind.valueOf(String.valueOf(metadata.get(KIND))),
-                String.valueOf(metadata.get(FILE_PATH)),
-                ((Number) metadata.get(START_LINE)).intValue(),
-                ((Number) metadata.get(END_LINE)).intValue(),
-                document.getScore() == null ? 0.0 : document.getScore(),
-                document.getText());
+                String.valueOf(row.get("nodeId")),
+                GraphNodeKind.valueOf(String.valueOf(row.get("kind"))),
+                String.valueOf(row.get("filePath")),
+                ((Number) row.get("startLine")).intValue(),
+                ((Number) row.get("endLine")).intValue(),
+                row.get("score") == null ? 0.0 : ((Number) row.get("score")).doubleValue(),
+                (String) row.get("text"));
     }
 }

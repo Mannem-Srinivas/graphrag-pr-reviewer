@@ -243,9 +243,9 @@ Each phase must end with: code compiles (`./mvnw -q verify` and/or `npm run buil
   scopes, webhook secret, smee.io), demo walkthrough, API, configuration, testing, trade-offs, limitations.
   `./mvnw verify -DskipITs`: 106 unit tests pass (2 opt-in live tests skipped); client: build + 21 Vitest pass.
 
-### Still unverified (environment, not code)
-- **All 11 `*IT` tests and `docker compose up` have never run.** Docker Desktop was first broken by a full disk,
-  then hung (accepts connections, never answers; Testcontainers' ping blocks forever). Free disk space,
-  restart/reset Docker Desktop, then run `cd server && ./mvnw verify` and `docker compose up --build`, and fix
-  anything they reveal (most likely spots: Neo4j vector-store metadata property names in
-  `CodeVectorIndex.embeddedHashes`, Flyway/JPA schema validation, JSONB mapping of `graph_snapshot`).
+- [x] Verification (2026-12-08). Docker fixed; `./mvnw verify`: 106 unit + all 11 `*IT` pass. ITs found a real
+  bug: Spring AI's Neo4j `similaritySearch` filters by `repoId` *after* the ANN top-K, so other repos' code
+  crowded out results. `CodeVectorIndex.search` now does an exact per-repo `vector.similarity.cosine` scan
+  (index `code_embedding_repo` on `metadata.repoId`). `docker compose up --build`: all 4 services healthy;
+  smoke-tested via :3000 — indexed spring-petclinic (25 files, 92 methods, 86% resolved calls), streamed a
+  cited chat answer, ran an unposted review of PR 2759 (`publish:false`), graph page renders.
